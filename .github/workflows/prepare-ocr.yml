@@ -1,0 +1,49 @@
+
+name: Prepare offline OCR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare OCR files
+        run: |
+          mkdir -p ocr/core ocr/lang
+
+          npm pack tesseract.js@7.0.0
+          tar -xzf tesseract.js-7.0.0.tgz
+          cp package/dist/tesseract.min.js ocr/
+          cp package/dist/worker.min.js ocr/
+          rm -rf package
+
+          npm pack tesseract.js-core@7.0.0
+          tar -xzf tesseract.js-core-7.0.0.tgz
+          cp package/tesseract-core*.js ocr/core/
+          cp package/tesseract-core*.wasm ocr/core/
+          rm -rf package
+
+          curl -fL \
+            https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata \
+            -o ocr/lang/eng.traineddata
+
+          test -s ocr/lang/eng.traineddata
+          test -s ocr/tesseract.min.js
+          test -s ocr/worker.min.js
+          test -s ocr/core/tesseract-core.wasm.js || true
+
+      - name: Save OCR files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ocr/
+          git commit -m "Add offline OCR engine" || echo "No changes"
+          git push
