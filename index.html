@@ -306,11 +306,34 @@ async function readOCR(){
   bitmap.close();
   center.close();
   corner.close();
- }catch(e){
-  showMessage("Errore OCR: "+e.message+". Inserisci i dati manualmente.");
+ 
+}catch(e){
+  worker = null;
+
+  let dettaglio = "Errore non identificato";
+
+  if(e instanceof Error){
+    dettaglio = e.name + ": " + e.message;
+  }else if(typeof e === "string"){
+    dettaglio = e;
+  }else{
+    try{
+      dettaglio = JSON.stringify(e);
+    }catch(_){
+      dettaglio = String(e);
+    }
+  }
+
+  console.error("ERRORE OCR COMPLETO:", e);
+
+  showMessage("DIAGNOSTICA OCR: " + dettaglio);
+
   makeInputs();
   $("editor").classList.remove("hidden");
- }finally{$("ocrButton").disabled=false}
+
+}finally{
+  $("ocrButton").disabled = false;
+}
 }
 
 $("ocrButton").onclick=readOCR;
