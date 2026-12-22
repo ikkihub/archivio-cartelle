@@ -95,7 +95,7 @@ footer{text-align:center;color:#718096;font-size:12px;padding:20px}
 </div>
 </div>
 
-<script src="./ocr/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 "use strict";
 
@@ -160,66 +160,30 @@ function popup(title,text){
 $("closeModal").onclick=()=>$("modal").classList.add("hidden");
 
 
-async function getWorker(){
-  if(worker) return worker;
+async function getWorker() {
+  if (worker) return worker;
 
-  if(!window.Tesseract){
-    throw new Error(
-      "tesseract.min.js non caricato"
-    );
+  if (!window.Tesseract) {
+    throw new Error("Tesseract.js non caricato");
   }
 
-  const base = document.baseURI;
+  showMessage("Caricamento motore OCR...");
 
-  const workerURL = new URL(
-    "./ocr/worker.min.js",
-    base
-  ).href;
-
-  const coreURL = new URL(
-    "./ocr/core/",
-    base
-  ).href;
-
-  const langURL = new URL(
-    "./ocr/lang",
-    base
-  ).href;
-
-  try {
-    
-   showMessage("Caricamento motore OCR locale...");
-showMessage("TEST: avvio worker OCR...");
-console.log("TEST OCR: Tesseract", Tesseract);
-console.log("TEST OCR: worker URL", workerURL);
-console.log("TEST OCR: core URL", coreURL);
-console.log("TEST OCR: language URL", langURL);
-    
-   worker = await Tesseract.createWorker(
-      "eng",
-      1,
-      {
-        workerPath: workerURL,
-        corePath: coreURL,
-        langPath: langURL,
-        workerBlobURL: false,
-        gzip: false,
-        cacheMethod: "write",
-        logger: function(info){
-          if(info.status){
-            showMessage(
-              "OCR: " + info.status +
-              (info.progress !== undefined
-                ? " " + Math.round(info.progress * 100) + "%"
-                : "")
-            );
-          }
-        }
+  worker = await Tesseract.createWorker("eng", 1, {
+    logger: function(info) {
+      if (info.status) {
+        showMessage(
+          "OCR: " + info.status +
+          (info.progress !== undefined
+            ? " " + Math.round(info.progress * 100) + "%"
+            : "")
+        );
       }
-    );
-   
-   return worker;
+    }
+  });
 
+  return worker;
+}
   } catch(error) {
     worker = null;
     console.error("Errore Tesseract:", error);
@@ -286,23 +250,31 @@ async function readOCR(){
    Math.round(width*.84),Math.round(height*.58));
 
   showMessage("Lettura dei dieci numeri centrali...");
-  showMessage("TEST: riconoscimento fotografia completa...");
-const numbersResult=await w.recognize(bitmap);
-  const numberText=numbersResult.data.text;
-  const found=numberText.match(/\d{1,2}/g)||[];
+  showMessage("Riconoscimento dei dieci numeri...");
 
-  // Area superiore destra: codice cartella.
-  const corner=await createImageBitmap(canvas,
-   Math.round(width*.68),0,
-   Math.round(width*.32),Math.round(height*.25));
+await w.setParameters({
+  tessedit_char_whitelist: "0123456789"
+});
 
-  showMessage("Lettura del codice cartella...");
-const codeResult={data:{text:"TEST"}};
-  const code=(codeResult.data.text.match(/[A-Z0-9]+/gi)||[])
-   .join("").toUpperCase();
+const numbersResult = await w.recognize(center);
+const numberText = numbersResult.data.text;
 
-  pendingNumbers=found.slice(0,10);
-  pendingCode=code;
+const found = numberText.match(/\d{1,2}/g) || [];
+
+showMessage("Riconoscimento codice cartella...");
+
+await w.setParameters({
+  tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+});
+
+const codeResult = await w.recognize(corner);
+
+const code = (codeResult.data.text.match(/[A-Z0-9]+/gi) || [])
+  .join("")
+  .toUpperCase();
+
+pendingNumbers = found.slice(0, 10);
+pendingCode = code;
 
   makeInputs(pendingNumbers);
   $("folderCode").value=code;
