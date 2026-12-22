@@ -1,0 +1,12 @@
+
+{
+  "name": "Il Grande Gioco delle Feste",
+  "short_name": "Grande Gioco",
+  "description": "Archivio cartelle con OCR locale",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#245B91"
+}
