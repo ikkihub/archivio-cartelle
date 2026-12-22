@@ -286,7 +286,8 @@ async function readOCR(){
    Math.round(width*.84),Math.round(height*.58));
 
   showMessage("Lettura dei dieci numeri centrali...");
-  const numbersResult=await w.recognize(center);
+  showMessage("TEST: riconoscimento fotografia completa...");
+const numbersResult=await w.recognize(bitmap);
   const numberText=numbersResult.data.text;
   const found=numberText.match(/\d{1,2}/g)||[];
 
@@ -296,7 +297,7 @@ async function readOCR(){
    Math.round(width*.32),Math.round(height*.25));
 
   showMessage("Lettura del codice cartella...");
-  const codeResult=await w.recognize(corner);
+const codeResult={data:{text:"TEST"}};
   const code=(codeResult.data.text.match(/[A-Z0-9]+/gi)||[])
    .join("").toUpperCase();
 
