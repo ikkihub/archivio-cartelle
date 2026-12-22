@@ -161,20 +161,21 @@ $("closeModal").onclick=()=>$("modal").classList.add("hidden");
 
 
 async function getWorker() {
+async function getWorker() {
   if (worker) return worker;
 
   if (!window.Tesseract) {
-    throw new Error("Tesseract.js non caricato");
+    throw new Error("Libreria Tesseract non caricata");
   }
 
-  showMessage("Caricamento motore OCR...");
+  showMessage("Caricamento motore OCR online...");
 
   worker = await Tesseract.createWorker("eng", 1, {
     logger: function(info) {
       if (info.status) {
         showMessage(
           "OCR: " + info.status +
-          (info.progress !== undefined
+          (info.progress != null
             ? " " + Math.round(info.progress * 100) + "%"
             : "")
         );
@@ -256,6 +257,10 @@ await w.setParameters({
   tessedit_char_whitelist: "0123456789"
 });
 
+await w.setParameters({
+  tessedit_char_whitelist: "0123456789"
+});
+
 const numbersResult = await w.recognize(center);
 const numberText = numbersResult.data.text;
 
@@ -304,6 +309,14 @@ pendingCode = code;
   }
 
   console.error("ERRORE OCR COMPLETO:", e);
+
+const dettaglio =
+  e?.message ||
+  e?.stack ||
+  (typeof e === "string" ? e : JSON.stringify(e)) ||
+  String(e);
+
+showMessage("ERRORE OCR: " + dettaglio);
 
   showMessage("DIAGNOSTICA OCR: " + dettaglio);
 
