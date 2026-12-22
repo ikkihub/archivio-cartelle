@@ -360,18 +360,320 @@ async function readOCR() {
     );
 
     console.log("Numeri OCR:", pendingNumbers);
-    console.log("Codice OCR:", pendingCode);
+
+function prepareOCRImage(source, scale = 4) {
+  const canvas = document.createElement("canvas");
+  canvas.width = source.width * scale;
+  canvas.height = source.height * scale;
+
+  const ctx = canvas.getContext("2d", {
+    willReadFrequently: true
+  });
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+  const image = ctx.getImageData(
+    0, 0, canvas.width, canvas.height
+  );
+
+  const pixels = image.data;
+  const histogram = new Array(256).fill(0);
+  const gray = [];
+
+  for (let i = 0; i < pixels.length; i += 4) {
+    const value = Math.round(
+      pixels[i] * 0.299 +
+      pixels[i + 1] * 0.587 +
+      pixels[i + 2] * 0.114
+    );
+
+    gray.push(value);
+    histogram[value]++;
+  }
+
+  // Soglia automatica Otsu
+  const total = gray.length;
+  let sum = 0;
+
+  for (let i = 0; i < 256; i++) {
+    sum += i * histogram[i];
+  }
+
+  let sumBackground = 0;
+  let weightBackground = 0;
+  let maximumVariance = 0;
+  let threshold = 150;
+
+  for (let i = 0; i < 256; i++) {
+    weightBackground += histogram[i];
+
+    if (!weightBackground) continue;
+
+    const weightForeground = total - weightBackground;
+    if (!weightForeground) break;
+
+    sumBackground += i * histogram[i];
+
+    const meanBackground = sumBackground / weightBackground;
+    const meanForeground =
+      (sum - sumBackground) / weightForeground;
+
+    const variance =
+      weightBackground *
+      weightForeground *
+      Math.pow(meanBackground - meanForeground, 2);
+
+    if (variance > maximumVariance) {
+      maximumVariance = variance;
+      threshold = i;
+    }
+  }
+
+  for (let i = 0; i < gray.length; i++) {
+    const value = gray[i] < threshold ? 0 : 255;
+    const p = i * 4;
+
+    pixels[p] = value;
+    pixels[p + 1] = value;
+    pixels[p + 2] = value;
+    pixels[p + 3] = 255;
+  }
+
+  ctx.putImageData(image, 0, 0);
+
+  return canvas;
+}
+
+
+async function readOCR() {
+
+  if (!photoFile) {
+    showMessage("Prima seleziona una fotografia.");
+    return;
+  }
+
+  $("ocrButton").disabled = true;
+
+  let bitmap = null;
+  let w = null;
+
+  try {
+
+    showMessage("Avvio motore OCR...");
+
+    w = await getWorker();
+
+    bitmap = await createImageBitmap(photoFile);
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.drawImage(bitmap, 0, 0);
+
+    const width = canvas.width;
+    const height = canvas.height;
+
+    // AREA DEI DIECI NUMERI
+    // Coordinate iniziali da calibrare sulla cartella.
+
+    const gridX = width * 0.08;
+    const gridY = height * 0.22;
+    const gridW = width * 0.84;
+    const gridH = height * 0.58;
+
+    const cellW = gridW / 5;
+    const cellH = gridH / 2;
+
+    pendingNumbers = [];
+
+    // RICONOSCIMENTO DELLE 10 CELLE
+
+    for (let row = 0; row < 2; row++) {
+
+      for (let col = 0; col < 5; col++) {
+
+        const index = row * 5 + col;
+
+        showMessage(
+          "Lettura numero " + (index + 1) + " di 10..."
+        );
+
+        // Margine interno per escludere i bordi
+        const marginX = cellW * 0.12;
+        const marginY = cellH * 0.12;
+
+        const sx = gridX + col * cellW + marginX;
+        const sy = gridY + row * cellH + marginY;
+
+        const sw = cellW - marginX * 2;
+        const sh = cellH - marginY * 2;
+
+        const cell = document.createElement("canvas");
+
+        cell.width = Math.round(sw);
+        cell.height = Math.round(sh);
+
+        cell.getContext("2d").drawImage(
+          canvas,
+          sx, sy, sw, sh,
+          0, 0, cell.width, cell.height
+        );
+
+        const processed = prepareOCRImage(cell, 4);
+
+        const candidates = [];
+
+        // Primo tentativo: numero come parola
+        await w.setParameters({
+          tessedit_char_whitelist: "0123456789",
+          tessedit_pageseg_mode: "8"
+        });
+
+        const result1 = await w.recognize(processed);
+
+        const text1 = result1.data.text.replace(/\s/g, "");
+        const match1 = text1.match(/\d{1,2}/);
+
+        if (match1) {
+          candidates.push({
+            value: String(Number(match1[0])),
+            confidence: result1.data.confidence || 0
+          });
+        }
+
+        // Secondo tentativo: numero come riga
+        await w.setParameters({
+          tessedit_char_whitelist: "0123456789",
+          tessedit_pageseg_mode: "7"
+        });
+
+        const result2 = await w.recognize(processed);
+
+        const text2 = result2.data.text.replace(/\s/g, "");
+        const match2 = text2.match(/\d{1,2}/);
+
+        if (match2) {
+          candidates.push({
+            value: String(Number(match2[0])),
+            confidence: result2.data.confidence || 0
+          });
+        }
+
+        // Sceglie il risultato con confidenza maggiore
+        candidates.sort(
+          (a, b) => b.confidence - a.confidence
+        );
+
+        let selected = "";
+
+        if (candidates.length) {
+          selected = candidates[0].value;
+
+          // Se entrambi i tentativi discordano
+          // e hanno confidenza simile, segnala il dubbio.
+          if (
+            candidates.length > 1 &&
+            candidates[0].value !== candidates[1].value &&
+            Math.abs(
+              candidates[0].confidence -
+              candidates[1].confidence
+            ) < 12
+          ) {
+            selected = "";
+          }
+
+          if (candidates[0].confidence < 25) {
+            selected = "";
+          }
+        }
+
+        pendingNumbers.push(selected);
+
+        console.log(
+          "Cella " + (index + 1),
+          candidates,
+          "Risultato:", selected
+        );
+      }
+    }
+
+    // RICONOSCIMENTO CODICE IN ALTO A DESTRA
+
+    showMessage("Lettura codice cartella...");
+
+    const codeCanvas = document.createElement("canvas");
+
+    const codeW = width * 0.30;
+    const codeH = height * 0.20;
+
+    codeCanvas.width = Math.round(codeW);
+    codeCanvas.height = Math.round(codeH);
+
+    codeCanvas.getContext("2d").drawImage(
+      canvas,
+      width * 0.68,
+      0,
+      codeW,
+      codeH,
+      0,
+      0,
+      codeCanvas.width,
+      codeCanvas.height
+    );
+
+    const processedCode = prepareOCRImage(codeCanvas, 3);
+
+    await w.setParameters({
+      tessedit_char_whitelist:
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+      tessedit_pageseg_mode: "11"
+    });
+
+    const codeResult = await w.recognize(processedCode);
+
+    pendingCode = codeResult.data.text
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .toUpperCase();
+
+    // MOSTRA RISULTATI
+
+    makeInputs(pendingNumbers);
+
+    $("folderCode").value = pendingCode;
+
+    $("editor").classList.remove("hidden");
+
+    $("saveButton").disabled = false;
+
+    const missing = pendingNumbers.filter(n => n === "").length;
+
+    if (missing > 0) {
+      showMessage(
+        "OCR completato. " + missing +
+        " numeri da controllare o inserire manualmente."
+      );
+    } else {
+      showMessage(
+        "OCR completato. Controlla i 10 numeri e il codice."
+      );
+    }
+
+    console.log("RISULTATO OCR:", pendingNumbers);
+    console.log("CODICE:", pendingCode);
 
   } catch (error) {
 
-    console.error("ERRORE OCR COMPLETO:", error);
+    console.error("ERRORE OCR:", error);
 
-    const dettaglio =
-      error?.message ||
-      error?.stack ||
-      String(error);
-
-    showMessage("ERRORE OCR: " + dettaglio);
+    showMessage(
+      "Errore OCR: " +
+      (error?.message || String(error))
+    );
 
     makeInputs();
 
@@ -381,11 +683,11 @@ async function readOCR() {
 
     $("saveButton").disabled = false;
 
-    if (worker) {
+    if (w && worker) {
       try {
         await worker.terminate();
       } catch (e) {
-        console.warn("Chiusura worker:", e);
+        console.warn(e);
       }
 
       worker = null;
@@ -398,7 +700,6 @@ async function readOCR() {
     $("ocrButton").disabled = false;
   }
 }
-$("ocrButton").onclick=readOCR;
 
 $("prepareOCR").onclick=async()=>{
  try{
