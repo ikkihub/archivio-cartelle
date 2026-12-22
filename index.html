@@ -187,9 +187,15 @@ async function getWorker(){
   ).href;
 
   try {
-    showMessage("Caricamento motore OCR locale...");
-
-    worker = await Tesseract.createWorker(
+    
+   showMessage("Caricamento motore OCR locale...");
+showMessage("TEST: avvio worker OCR...");
+console.log("TEST OCR: Tesseract", Tesseract);
+console.log("TEST OCR: worker URL", workerURL);
+console.log("TEST OCR: core URL", coreURL);
+console.log("TEST OCR: language URL", langURL);
+    
+   worker = await Tesseract.createWorker(
       "eng",
       1,
       {
@@ -211,8 +217,8 @@ async function getWorker(){
         }
       }
     );
-
-    return worker;
+   
+   return worker;
 
   } catch(error) {
     worker = null;
