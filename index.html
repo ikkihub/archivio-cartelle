@@ -159,18 +159,68 @@ function popup(title,text){
 
 $("closeModal").onclick=()=>$("modal").classList.add("hidden");
 
+
 async function getWorker(){
- if(worker)return worker;
- if(!window.Tesseract)throw Error("Motore OCR non trovato.");
- worker=await Tesseract.createWorker("eng",1,{
-  workerPath:"./ocr/worker.min.js",
-  corePath:"./ocr/core/",
-  langPath:"./ocr/lang",
-  cacheMethod:"write",
-  gzip:false
- });
- return worker;
+  if(worker) return worker;
+
+  if(!window.Tesseract){
+    throw new Error(
+      "tesseract.min.js non caricato"
+    );
+  }
+
+  const base = document.baseURI;
+
+  const workerURL = new URL(
+    "./ocr/worker.min.js",
+    base
+  ).href;
+
+  const coreURL = new URL(
+    "./ocr/core/",
+    base
+  ).href;
+
+  const langURL = new URL(
+    "./ocr/lang",
+    base
+  ).href;
+
+  try {
+    showMessage("Caricamento motore OCR locale...");
+
+    worker = await Tesseract.createWorker(
+      "eng",
+      1,
+      {
+        workerPath: workerURL,
+        corePath: coreURL,
+        langPath: langURL,
+        workerBlobURL: false,
+        gzip: false,
+        cacheMethod: "write",
+        logger: function(info){
+          if(info.status){
+            showMessage(
+              "OCR: " + info.status +
+              (info.progress !== undefined
+                ? " " + Math.round(info.progress * 100) + "%"
+                : "")
+            );
+          }
+        }
+      }
+    );
+
+    return worker;
+
+  } catch(error) {
+    worker = null;
+    console.error("Errore Tesseract:", error);
+    throw error;
+  }
 }
+
 
 function makeInputs(values=[]){
  const area=$("numberInputs");
