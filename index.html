@@ -159,40 +159,50 @@ function popup(title,text){
 
 $("closeModal").onclick=()=>$("modal").classList.add("hidden");
 
-
-async function getWorker() {
 async function getWorker() {
   if (worker) return worker;
 
   if (!window.Tesseract) {
-    throw new Error("Libreria Tesseract non caricata");
+    throw new Error(
+      "Tesseract.js non caricato. Controlla la connessione Internet."
+    );
   }
 
-  showMessage("Caricamento motore OCR online...");
+  showMessage("Caricamento motore OCR...");
 
-  worker = await Tesseract.createWorker("eng", 1, {
-    logger: function(info) {
-      if (info.status) {
-        showMessage(
-          "OCR: " + info.status +
-          (info.progress != null
-            ? " " + Math.round(info.progress * 100) + "%"
-            : "")
-        );
+  try {
+    worker = await Tesseract.createWorker("eng", 1, {
+      workerPath:
+        "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+
+      corePath:
+        "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0",
+
+      langPath:
+        "https://tessdata.projectnaptha.com/4.0.0",
+
+      logger: function(info) {
+        if (info.status) {
+          let percent = "";
+
+          if (info.progress !== undefined) {
+            percent = " " +
+              Math.round(info.progress * 100) + "%";
+          }
+
+          showMessage("OCR: " + info.status + percent);
+        }
       }
-    }
-  });
+    });
 
-  return worker;
-}
-  } catch(error) {
+    return worker;
+
+  } catch (error) {
     worker = null;
-    console.error("Errore Tesseract:", error);
+    console.error("Errore inizializzazione OCR:", error);
     throw error;
   }
 }
-
-
 function makeInputs(values=[]){
  const area=$("numberInputs");
  area.innerHTML="";
@@ -231,103 +241,163 @@ $("photo").onchange=e=>{
  showMessage("Fotografia caricata. Premi LEGGI FOTO CON OCR.");
 };
 
-async function readOCR(){
- if(!photoFile){showMessage("Prima scatta o seleziona una fotografia.");return}
- try{
-  $("ocrButton").disabled=true;
-  showMessage("Avvio del motore OCR locale...");
-  const w=await getWorker();
-  const bitmap=await createImageBitmap(photoFile);
-  const canvas=document.createElement("canvas");
-  canvas.width=bitmap.width;
-  canvas.height=bitmap.height;
-  const ctx=canvas.getContext("2d");
-  ctx.drawImage(bitmap,0,0);
-  const width=canvas.width,height=canvas.height;
+async function readOCR() {
 
-  // Area centrale: numeri grandi.
-  const center=await createImageBitmap(canvas,
-   Math.round(width*.08),Math.round(height*.22),
-   Math.round(width*.84),Math.round(height*.58));
-
-  showMessage("Lettura dei dieci numeri centrali...");
-  showMessage("Riconoscimento dei dieci numeri...");
-
-await w.setParameters({
-  tessedit_char_whitelist: "0123456789"
-});
-
-await w.setParameters({
-  tessedit_char_whitelist: "0123456789"
-});
-
-const numbersResult = await w.recognize(center);
-const numberText = numbersResult.data.text;
-
-const found = numberText.match(/\d{1,2}/g) || [];
-
-showMessage("Riconoscimento codice cartella...");
-
-await w.setParameters({
-  tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-});
-
-const codeResult = await w.recognize(corner);
-
-const code = (codeResult.data.text.match(/[A-Z0-9]+/gi) || [])
-  .join("")
-  .toUpperCase();
-
-pendingNumbers = found.slice(0, 10);
-pendingCode = code;
-
-  makeInputs(pendingNumbers);
-  $("folderCode").value=code;
-  $("editor").classList.remove("hidden");
-  $("saveButton").disabled=false;
-
-  showMessage("Controlla i risultati: correggi eventuali errori prima di salvare.");
-  bitmap.close();
-  center.close();
-  corner.close();
- 
-}catch(e){
-  worker = null;
-
-  let dettaglio = "Errore non identificato";
-
-  if(e instanceof Error){
-    dettaglio = e.name + ": " + e.message;
-  }else if(typeof e === "string"){
-    dettaglio = e;
-  }else{
-    try{
-      dettaglio = JSON.stringify(e);
-    }catch(_){
-      dettaglio = String(e);
-    }
+  if (!photoFile) {
+    showMessage("Prima scatta o seleziona una fotografia.");
+    return;
   }
 
-  console.error("ERRORE OCR COMPLETO:", e);
+  $("ocrButton").disabled = true;
 
-const dettaglio =
-  e?.message ||
-  e?.stack ||
-  (typeof e === "string" ? e : JSON.stringify(e)) ||
-  String(e);
+  let bitmap = null;
+  let center = null;
+  let corner = null;
 
-showMessage("ERRORE OCR: " + dettaglio);
+  try {
 
-  showMessage("DIAGNOSTICA OCR: " + dettaglio);
+    showMessage("Avvio motore OCR...");
 
-  makeInputs();
-  $("editor").classList.remove("hidden");
+    const w = await getWorker();
 
-}finally{
-  $("ocrButton").disabled = false;
+    bitmap = await createImageBitmap(photoFile);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bitmap, 0, 0);
+
+    const width = canvas.width;
+    const height = canvas.height;
+
+    // Ritaglio dei dieci numeri centrali
+    const centerCanvas = document.createElement("canvas");
+
+    centerCanvas.width = Math.round(width * 0.84);
+    centerCanvas.height = Math.round(height * 0.58);
+
+    centerCanvas.getContext("2d").drawImage(
+      canvas,
+      Math.round(width * 0.08),
+      Math.round(height * 0.22),
+      centerCanvas.width,
+      centerCanvas.height,
+      0,
+      0,
+      centerCanvas.width,
+      centerCanvas.height
+    );
+
+    center = centerCanvas;
+
+    // Ritaglio codice cartella in alto a destra
+    const cornerCanvas = document.createElement("canvas");
+
+    cornerCanvas.width = Math.round(width * 0.30);
+    cornerCanvas.height = Math.round(height * 0.20);
+
+    cornerCanvas.getContext("2d").drawImage(
+      canvas,
+      Math.round(width * 0.68),
+      0,
+      cornerCanvas.width,
+      cornerCanvas.height,
+      0,
+      0,
+      cornerCanvas.width,
+      cornerCanvas.height
+    );
+
+    corner = cornerCanvas;
+
+    // RICONOSCIMENTO NUMERI
+    showMessage("Lettura dei dieci numeri...");
+
+    await w.setParameters({
+      tessedit_char_whitelist: "0123456789",
+      tessedit_pageseg_mode: "6"
+    });
+
+    const numbersResult = await w.recognize(center);
+
+    const numberText = numbersResult.data.text;
+
+    const found = numberText.match(/\d{1,2}/g) || [];
+
+    // RICONOSCIMENTO CODICE CARTELLA
+    showMessage("Lettura codice cartella...");
+
+    await w.setParameters({
+      tessedit_char_whitelist:
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+      tessedit_pageseg_mode: "6"
+    });
+
+    const codeResult = await w.recognize(corner);
+
+    const codeText = codeResult.data.text;
+
+    const code = codeText
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .toUpperCase();
+
+    // PREPARAZIONE RISULTATI
+    pendingNumbers = found.slice(0, 10);
+    pendingCode = code;
+
+    makeInputs(pendingNumbers);
+
+    $("folderCode").value = pendingCode;
+
+    $("editor").classList.remove("hidden");
+
+    $("saveButton").disabled = false;
+
+    showMessage(
+      "OCR completato. Controlla i numeri e il codice prima di salvare."
+    );
+
+    console.log("Numeri OCR:", pendingNumbers);
+    console.log("Codice OCR:", pendingCode);
+
+  } catch (error) {
+
+    console.error("ERRORE OCR COMPLETO:", error);
+
+    const dettaglio =
+      error?.message ||
+      error?.stack ||
+      String(error);
+
+    showMessage("ERRORE OCR: " + dettaglio);
+
+    makeInputs();
+
+    $("folderCode").value = "";
+
+    $("editor").classList.remove("hidden");
+
+    $("saveButton").disabled = false;
+
+    if (worker) {
+      try {
+        await worker.terminate();
+      } catch (e) {
+        console.warn("Chiusura worker:", e);
+      }
+
+      worker = null;
+    }
+
+  } finally {
+
+    if (bitmap) bitmap.close();
+
+    $("ocrButton").disabled = false;
+  }
 }
-}
-
 $("ocrButton").onclick=readOCR;
 
 $("prepareOCR").onclick=async()=>{
