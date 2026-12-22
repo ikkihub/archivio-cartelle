@@ -3,329 +3,464 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#183c64">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#245b91">
+<link rel="manifest" href="./manifest.json">
 <title>Il Grande Gioco delle Feste</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:12px 12px 85px;background:#f1f3f6;
-font-family:Arial,sans-serif;color:#172334}
-header{background:#183c64;color:white;padding:20px 12px;
-border-radius:14px;text-align:center;margin-bottom:14px}
-h1{font-size:21px;margin:0}
-.sub{font-size:12px;margin-top:7px}
-.panel,.card{background:white;padding:14px;border-radius:12px;
-margin-bottom:13px;box-shadow:0 2px 7px #0001}
-input{width:100%;padding:12px;border:1px solid #ccd3dc;
-border-radius:8px;font-size:17px;margin:7px 0}
-button{border:0;border-radius:8px;padding:12px;
-background:#183c64;color:white;font-weight:bold;font-size:15px}
-button:active{opacity:.7}
-.searchrow{display:flex;gap:7px}
-.searchrow input{flex:1;min-width:0}
-.full{width:100%;margin-top:7px}
-.green{background:#28734b}
-.camera{width:100%;margin:12px 0}
-.top{display:flex;gap:8px;margin-bottom:10px}
-.codebox{flex:1;text-align:center;background:#245b91;
-color:white;padding:11px 3px;border-radius:7px;
-font-size:20px;font-weight:bold}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-.num{background:#edf0f4;text-align:center;padding:12px 2px;
-border-radius:6px;font-size:20px;font-weight:bold}
-.marked{background:#ffdf36;color:#302600}
-.small{font-size:12px;color:#667085}
-#popup{display:none;position:fixed;inset:0;background:#0009;
-z-index:10;align-items:center;justify-content:center;padding:20px}
-.popinner{background:white;padding:25px;border-radius:15px;
-width:100%;max-width:340px;text-align:center}
-.reset{position:fixed;right:15px;bottom:15px;
-background:#b52e35;box-shadow:0 3px 12px #0003}
-label{font-weight:bold;font-size:14px}
+body{margin:0;padding:14px;background:#f1f3f6;color:#202b38;font-family:Arial,sans-serif}
+header{text-align:center;background:#245b91;color:white;padding:18px 8px;border-radius:14px;margin-bottom:14px}
+h1{font-size:23px;margin:0}
+h2{font-size:19px}
+button{border:0;border-radius:9px;padding:12px 14px;font-weight:bold;background:#245b91;color:white;cursor:pointer}
+button:disabled{opacity:.5}
+input{padding:12px;border:1px solid #bbb;border-radius:9px;font-size:17px;width:100%;margin:5px 0}
+.panel{background:white;border-radius:13px;padding:14px;margin:12px 0;box-shadow:0 2px 7px #0001}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.actions button{flex:1}
+.search{position:sticky;top:0;z-index:5;background:#f1f3f6;padding:7px 0}
+.search input{background:white}
+.card{background:white;border-radius:13px;padding:12px;margin:12px 0;box-shadow:0 2px 7px #0002}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.numberbox{background:#245b91;color:white;border-radius:7px;padding:8px 13px;font-size:21px;font-weight:bold;min-width:76px;text-align:center}
+.numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.num{background:#edf0f4;border-radius:8px;text-align:center;padding:13px 2px;font-size:20px;font-weight:bold}
+.num.hit{background:#ffeb3b;color:#222}
+.small{font-size:12px;color:#687483}
+.danger{background:#b52e35}
+.green{background:#267b50}
+.gray{background:#66717e}
+.hidden{display:none!important}
+#message{font-size:14px;color:#245b91;margin-top:8px}
+#preview{max-width:100%;max-height:300px;display:block;margin:10px auto}
+.modal{position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.modalbox{background:white;border-radius:16px;padding:25px;text-align:center;width:100%;max-width:340px}
+.modalbox h2{color:#267b50}
+#reset{position:fixed;right:15px;bottom:15px;border-radius:50px;background:#b52e35;z-index:10;box-shadow:0 3px 9px #0004}
+footer{text-align:center;color:#718096;font-size:12px;padding:20px}
 </style>
 </head>
 <body>
 
 <header>
 <h1>IL GRANDE GIOCO DELLE FESTE</h1>
-<div class="sub">Archivio personale · Memoria locale</div>
+<div>Archivio cartelle – versione offline</div>
 </header>
 
-<section class="panel">
-<strong>RICERCA NUMERO O CARTELLA</strong>
-<div class="searchrow">
-<input id="search" type="text" placeholder="Es. 24 oppure 9P7W">
-<button onclick="searchNow()">CERCA</button>
+<div class="panel">
+<h2>📷 Nuova cartella</h2>
+<input type="file" id="photo" accept="image/*" capture="environment">
+<img id="preview" class="hidden">
+<div class="actions">
+<button id="ocrButton">LEGGI FOTO CON OCR</button>
+<button id="saveButton" class="green" disabled>SALVA CARTELLA</button>
 </div>
-<button class="full" onclick="voiceSearch()">🎙️ RICERCA VOCALE</button>
-<p class="small" id="voiceInfo"></p>
-</section>
+<div id="message">Fotografa una cartella per iniziare.</div>
+<div id="editor" class="hidden">
+<h3>Numero cartella</h3>
+<input id="folderCode" placeholder="Codice in alto a destra">
+<h3>Dieci numeri centrali (5 × 2)</h3>
+<div class="numbers" id="numberInputs"></div>
+</div>
+<button id="prepareOCR" class="gray" style="width:100%;margin-top:12px">PREPARA OCR PER USO OFFLINE</button>
+</div>
 
-<section class="panel">
-<strong>ACQUISISCI NUOVA CARTELLA</strong>
-<p class="small">Fotografa la cartella e inserisci i dati riconosciuti. OCR automatico in fase di sviluppo.</p>
-<input class="camera" id="photo" type="file"
-accept="image/*" capture="environment">
-<img id="preview" style="display:none;max-width:100%;max-height:200px">
-<label>Numero cartella</label>
-<input id="folder" type="text" placeholder="Es. 9P7W">
-<label>Numeri, rispettando l'ordine 5 × 2</label>
-<div class="grid" id="fields"></div>
-<button class="full green" onclick="addCard()">SALVA CARTELLA</button>
-</section>
-
-<h3>ARCHIVIO CARTELLE</h3>
-<div id="cards"></div>
-
-<button class="reset" onclick="resetSearch()">↻ RESET</button>
-
-<div id="popup">
-<div class="popinner">
-<h2 id="popTitle">HAI VINTO!</h2>
-<p id="popText"></p>
-<button onclick="closePopup()">CHIUDI</button>
+<div class="search">
+<input id="search" placeholder="🔎 Cerca numero o numero cartella...">
+<div class="actions">
+<button id="voiceButton">🎙️ Ricerca vocale</button>
+<button id="searchButton">CERCA</button>
 </div>
 </div>
 
+<div class="panel">
+<h2>📚 Archivio cartelle</h2>
+<div id="archive"></div>
+</div>
+
+<div class="panel">
+<h2>🗑️ Cestino</h2>
+<div id="trash"></div>
+</div>
+
+<button id="reset">RESET RICERCHE</button>
+<footer>Il Grande Gioco delle Feste · Dati conservati sul dispositivo</footer>
+
+<div id="modal" class="modal hidden">
+<div class="modalbox">
+<h2 id="modalTitle">Complimenti!</h2>
+<p id="modalText"></p>
+<button id="closeModal">CONTINUA</button>
+</div>
+</div>
+
+<script src="./ocr/tesseract.min.js"></script>
 <script>
-const KEY="ggf_cartelle_v1";
-const MARK="ggf_evidenziati_v1";
-const ALERT="ggf_avvisi_v1";
-const COUNTER="ggf_progressivo_v1";
+"use strict";
 
-let cards=JSON.parse(localStorage.getItem(KEY)||"[]");
-let marks=JSON.parse(localStorage.getItem(MARK)||"[]");
-let alerts=JSON.parse(localStorage.getItem(ALERT)||"[]");
-let counter=Number(localStorage.getItem(COUNTER)||"0");
+const DB_NAME="GrandeGiocoLocale";
+const DB_VERSION=1;
+let db;
+let worker=null;
+let photoFile=null;
+let highlighted=[];
+let lastPopup="";
+let pendingNumbers=[];
+let pendingCode="";
 
-const fields=document.getElementById("fields");
+const $=id=>document.getElementById(id);
 
-for(let i=0;i<10;i++){
- const input=document.createElement("input");
- input.type="number";
- input.inputMode="numeric";
- input.placeholder="N° "+(i+1);
- input.id="n"+i;
- input.style.width="100%";
- fields.appendChild(input);
-}
-
-function save(){
- localStorage.setItem(KEY,JSON.stringify(cards));
- localStorage.setItem(MARK,JSON.stringify(marks));
- localStorage.setItem(ALERT,JSON.stringify(alerts));
- localStorage.setItem(COUNTER,String(counter));
-}
-
-function render(){
- const root=document.getElementById("cards");
- root.innerHTML="";
-
- cards.forEach(c=>{
-  const box=document.createElement("section");
-  box.className="card";
-
-  const top=document.createElement("div");
-  top.className="top";
-
-  [c.id,c.folder].forEach(value=>{
-   const el=document.createElement("div");
-   el.className="codebox";
-   el.textContent=value;
-   top.appendChild(el);
-  });
-
-  box.appendChild(top);
-
-  const grid=document.createElement("div");
-  grid.className="grid";
-
-  c.nums.forEach(n=>{
-   const el=document.createElement("div");
-   el.className="num"+
-    (marks.includes(c.id+":"+n)?" marked":"");
-   el.textContent=n;
-   grid.appendChild(el);
-  });
-
-  box.appendChild(grid);
-  root.appendChild(box);
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,DB_VERSION);
+  req.onupgradeneeded=()=>{
+   const d=req.result;
+   if(!d.objectStoreNames.contains("folders"))
+    d.createObjectStore("folders",{keyPath:"id"});
+   if(!d.objectStoreNames.contains("settings"))
+    d.createObjectStore("settings",{keyPath:"key"});
+  };
+  req.onsuccess=()=>{db=req.result;resolve(db)};
+  req.onerror=()=>reject(req.error);
  });
 }
 
-function popup(title,message){
- document.getElementById("popTitle").textContent=title;
- document.getElementById("popText").textContent=message;
- document.getElementById("popup").style.display="flex";
-}
-
-function closePopup(){
- document.getElementById("popup").style.display="none";
-}
-
-function searchNow(){
- const s=document.getElementById("search").value
- .trim().toUpperCase();
- if(!s)return;
-
- const folder=cards.find(c=>c.folder===s);
-
- if(folder){
-  popup("🏆 HAI VINTO!",
-   "Numero cartella "+folder.folder+
-   " · Progressivo "+folder.id);
-  return;
- }
-
- let found=false;
-
- cards.forEach(c=>{
-  c.nums.forEach(n=>{
-   if(n===s){
-    found=true;
-    const key=c.id+":"+n;
-    if(!marks.includes(key))marks.push(key);
-   }
-  });
+function request(store,mode,operation){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,mode);
+  const req=operation(tx.objectStore(store));
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
  });
+}
 
- save();
- render();
+const allFolders=()=>request("folders","readonly",s=>s.getAll());
+const getSetting=key=>request("settings","readonly",s=>s.get(key));
 
- if(!found){
-  popup("NESSUN RISULTATO",
-   "Numero non presente nell'archivio.");
+async function setSetting(key,value){
+ return request("settings","readwrite",s=>s.put({key,value}));
+}
+
+async function nextProgress(){
+ const item=await getSetting("nextProgress");
+ const n=item?.value || 1;
+ await setSetting("nextProgress",n+1);
+ return String(n).padStart(3,"0");
+}
+
+function showMessage(s){$("message").textContent=s}
+
+function popup(title,text){
+ $("modalTitle").textContent=title;
+ $("modalText").textContent=text;
+ $("modal").classList.remove("hidden");
+}
+
+$("closeModal").onclick=()=>$("modal").classList.add("hidden");
+
+async function getWorker(){
+ if(worker)return worker;
+ if(!window.Tesseract)throw Error("Motore OCR non trovato.");
+ worker=await Tesseract.createWorker("eng",1,{
+  workerPath:"./ocr/worker.min.js",
+  corePath:"./ocr/core/",
+  langPath:"./ocr/lang",
+  cacheMethod:"write",
+  gzip:false
+ });
+ return worker;
+}
+
+function makeInputs(values=[]){
+ const area=$("numberInputs");
+ area.innerHTML="";
+ for(let i=0;i<10;i++){
+  const input=document.createElement("input");
+  input.type="number";
+  input.min="0";
+  input.max="99";
+  input.placeholder="N. "+(i+1);
+  input.value=values[i]??"";
+  input.style.textAlign="center";
+  input.style.fontWeight="bold";
+  input.style.fontSize="19px";
+  input.style.padding="12px 2px";
+  input.style.margin="0";
+  area.appendChild(input);
+ }
+ area.style.display="grid";
+ area.style.gridTemplateColumns="repeat(5,1fr)";
+ area.style.gap="5px";
+}
+
+function readInputs(){
+ return [...$("numberInputs").querySelectorAll("input")]
+  .map(i=>i.value.trim());
+}
+
+$("photo").onchange=e=>{
+ photoFile=e.target.files[0];
+ if(!photoFile)return;
+ const url=URL.createObjectURL(photoFile);
+ $("preview").src=url;
+ $("preview").classList.remove("hidden");
+ $("editor").classList.add("hidden");
+ $("saveButton").disabled=true;
+ showMessage("Fotografia caricata. Premi LEGGI FOTO CON OCR.");
+};
+
+async function readOCR(){
+ if(!photoFile){showMessage("Prima scatta o seleziona una fotografia.");return}
+ try{
+  $("ocrButton").disabled=true;
+  showMessage("Avvio del motore OCR locale...");
+  const w=await getWorker();
+  const bitmap=await createImageBitmap(photoFile);
+  const canvas=document.createElement("canvas");
+  canvas.width=bitmap.width;
+  canvas.height=bitmap.height;
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(bitmap,0,0);
+  const width=canvas.width,height=canvas.height;
+
+  // Area centrale: numeri grandi.
+  const center=await createImageBitmap(canvas,
+   Math.round(width*.08),Math.round(height*.22),
+   Math.round(width*.84),Math.round(height*.58));
+
+  showMessage("Lettura dei dieci numeri centrali...");
+  const numbersResult=await w.recognize(center);
+  const numberText=numbersResult.data.text;
+  const found=numberText.match(/\d{1,2}/g)||[];
+
+  // Area superiore destra: codice cartella.
+  const corner=await createImageBitmap(canvas,
+   Math.round(width*.68),0,
+   Math.round(width*.32),Math.round(height*.25));
+
+  showMessage("Lettura del codice cartella...");
+  const codeResult=await w.recognize(corner);
+  const code=(codeResult.data.text.match(/[A-Z0-9]+/gi)||[])
+   .join("").toUpperCase();
+
+  pendingNumbers=found.slice(0,10);
+  pendingCode=code;
+
+  makeInputs(pendingNumbers);
+  $("folderCode").value=code;
+  $("editor").classList.remove("hidden");
+  $("saveButton").disabled=false;
+
+  showMessage("Controlla i risultati: correggi eventuali errori prima di salvare.");
+  bitmap.close();
+  center.close();
+  corner.close();
+ }catch(e){
+  showMessage("Errore OCR: "+e.message+". Inserisci i dati manualmente.");
+  makeInputs();
+  $("editor").classList.remove("hidden");
+ }finally{$("ocrButton").disabled=false}
+}
+
+$("ocrButton").onclick=readOCR;
+
+$("prepareOCR").onclick=async()=>{
+ try{
+  showMessage("Preparazione OCR: attendi che il motore completi il caricamento...");
+  await getWorker();
+  showMessage("Motore OCR inizializzato. I file utilizzati sono stati richiesti alla cache offline.");
+  popup("OCR preparato","Il motore è stato inizializzato. Ora puoi verificare il funzionamento offline.");
+ }catch(e){showMessage("Preparazione non riuscita: "+e.message)}
+};
+
+$("saveButton").onclick=async()=>{
+ const code=$("folderCode").value.trim().toUpperCase();
+ const numbers=readInputs();
+ if(!code){showMessage("Inserisci il numero cartella.");return}
+ if(numbers.length!==10||numbers.some(n=>n===""||!Number.isFinite(Number(n)))){
+  showMessage("Inserisci tutti e dieci i numeri.");return
+ }
+ if(new Set(numbers).size!==10){
+  showMessage("I dieci numeri devono essere diversi.");return
+ }
+ const existing=await allFolders();
+ if(existing.some(f=>f.code===code)){
+  showMessage("Questo numero cartella esiste già, anche nel cestino.");return
+ }
+ const progress=await nextProgress();
+ await request("folders","readwrite",s=>s.add({
+  id:crypto.randomUUID(),
+  progress,code,numbers:numbers.map(Number),
+  deleted:false,created:new Date().toISOString()
+ }));
+ photoFile=null;
+ $("photo").value="";
+ $("preview").classList.add("hidden");
+ $("editor").classList.add("hidden");
+ $("saveButton").disabled=true;
+ showMessage("Cartella "+progress+" salvata correttamente.");
+ await render();
+};
+
+function matchesNumber(n){
+ return highlighted.includes(String(n));
+}
+
+async function render(){
+ const folders=await allFolders();
+ const active=folders.filter(f=>!f.deleted);
+ const deleted=folders.filter(f=>f.deleted);
+ $("archive").innerHTML="";
+ $("trash").innerHTML="";
+
+ active.sort((a,b)=>a.progress.localeCompare(b.progress));
+ deleted.sort((a,b)=>a.progress.localeCompare(b.progress));
+
+ for(const f of active){
+  $("archive").appendChild(makeCard(f,false));
+ }
+ for(const f of deleted){
+  $("trash").appendChild(makeCard(f,true));
+ }
+ if(!active.length)$("archive").textContent="Nessuna cartella archiviata.";
+ if(!deleted.length)$("trash").textContent="Il cestino è vuoto.";
+}
+
+function makeCard(f,inTrash){
+ const card=document.createElement("div");
+ card.className="card";
+ const head=document.createElement("div");
+ head.className="cardhead";
+ const p=document.createElement("div");
+ const c=document.createElement("div");
+ p.className="numberbox";
+ c.className="numberbox";
+ p.textContent=f.progress;
+ c.textContent=f.code;
+ head.append(p,c);
+ card.append(head);
+ const grid=document.createElement("div");
+ grid.className="numbers";
+ f.numbers.forEach(n=>{
+  const cell=document.createElement("div");
+  cell.className="num"+(matchesNumber(n)?" hit":"");
+  cell.textContent=n;
+  grid.append(cell);
+ });
+ card.append(grid);
+ const buttons=document.createElement("div");
+ buttons.className="actions";
+ if(inTrash){
+  const restore=document.createElement("button");
+  restore.className="green";
+  restore.textContent="RIPRISTINA";
+  restore.onclick=async()=>{
+   await request("folders","readwrite",s=>s.put({...f,deleted:false}));
+   await render();
+  };
+  const permanent=document.createElement("button");
+  permanent.className="danger";
+  permanent.textContent="ELIMINA DEFINITIVAMENTE";
+  permanent.onclick=async()=>{
+   if(!confirm("Eliminare definitivamente la cartella "+f.progress+"?"))return;
+   await request("folders","readwrite",s=>s.delete(f.id));
+   await render();
+  };
+  buttons.append(restore,permanent);
+ }else{
+  const del=document.createElement("button");
+  del.className="danger";
+  del.textContent="SPOSTA NEL CESTINO";
+  del.onclick=async()=>{
+   if(!confirm("Spostare la cartella "+f.progress+" nel cestino?"))return;
+   await request("folders","readwrite",s=>s.put({...f,deleted:true}));
+   await render();
+  };
+  buttons.append(del);
+ }
+ card.append(buttons);
+ return card;
+}
+
+async function searchValue(value){
+ const query=value.trim().toUpperCase();
+ if(!query)return;
+ const folders=(await allFolders()).filter(f=>!f.deleted);
+ const codeMatch=folders.find(f=>f.code.toUpperCase()===query);
+ if(codeMatch){
+  popup("🎉 HAI VINTO!","Numero cartella "+codeMatch.code+
+   "\nProgressivo "+codeMatch.progress);
   return;
  }
+ const numeric=query.match(/\d+/g)||[];
+ if(!numeric.length)return;
+ let added=false;
+ for(const n of numeric){
+  if(!highlighted.includes(n)){
+   highlighted.push(n);
+   added=true;
+  }
+ }
+ await setSetting("highlighted",highlighted);
+ await render();
 
- let triggered=[];
-
- cards.forEach(c=>{
-  const count=c.nums.filter(n=>
-   marks.includes(c.id+":"+n)).length;
-
+ for(const f of folders){
+  const count=f.numbers.filter(n=>highlighted.includes(String(n))).length;
   if([2,3,4,5,10].includes(count)){
-   const key=c.id+":"+count;
-
-   if(!alerts.includes(key)){
-    alerts.push(key);
-    triggered.push({id:c.id,count});
+   const key=f.progress+":"+count;
+   if(key!==lastPopup){
+    lastPopup=key;
+    popup("🎉 NUMERI TROVATI!",
+     count+" numeri trovati nella stessa cartella.\nProgressivo "+f.progress);
    }
   }
- });
-
- save();
-
- if(triggered.length){
-  const t=triggered[0];
-  popup("🎉 NUMERI TROVATI!",
-   "Hai trovato "+t.count+
-   " numeri nella stessa tabella. Progressivo "+t.id);
  }
 }
 
-document.getElementById("search").addEventListener(
- "keydown",e=>{if(e.key==="Enter")searchNow();}
-);
-
-function addCard(){
- const folder=document.getElementById("folder")
- .value.trim().toUpperCase();
-
- const nums=[];
-
- for(let i=0;i<10;i++){
-  const value=document.getElementById("n"+i).value.trim();
-  if(!value){
-   alert("Inserisci tutti e dieci i numeri.");
-   return;
-  }
-  nums.push(value);
- }
-
- if(!folder){
-  alert("Inserisci il numero cartella.");
-  return;
- }
-
- if(cards.some(c=>c.folder===folder)){
-  alert("Numero cartella già presente.");
-  return;
- }
-
- counter++;
- const id=String(counter).padStart(3,"0");
-
- cards.push({id,folder,nums});
-
- save();
- render();
-
- document.getElementById("folder").value="";
- for(let i=0;i<10;i++){
-  document.getElementById("n"+i).value="";
- }
-
- document.getElementById("photo").value="";
- document.getElementById("preview").style.display="none";
-
- alert("Cartella "+id+" salvata correttamente.");
-}
-
-function resetSearch(){
- if(!confirm("Cancellare ricerche ed evidenziazioni? Le cartelle rimarranno salvate."))return;
-
- marks=[];
- alerts=[];
- document.getElementById("search").value="";
-
- save();
- render();
- closePopup();
-}
-
-document.getElementById("photo").addEventListener("change",e=>{
- const file=e.target.files[0];
- if(!file)return;
-
- const img=document.getElementById("preview");
- img.src=URL.createObjectURL(file);
- img.style.display="block";
+$("searchButton").onclick=()=>searchValue($("search").value);
+$("search").addEventListener("keydown",e=>{
+ if(e.key==="Enter")searchValue($("search").value);
 });
 
-function voiceSearch(){
- const Speech=window.SpeechRecognition||
- window.webkitSpeechRecognition;
-
+$("voiceButton").onclick=()=>{
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Speech){
-  alert("Riconoscimento vocale non disponibile nel browser.");
+  popup("Voce non disponibile","Il browser non supporta il riconoscimento vocale. Usa la ricerca scritta.");
   return;
  }
-
- const rec=new Speech();
- rec.lang="it-IT";
-
- document.getElementById("voiceInfo").textContent="Ascolto...";
-
- rec.onresult=e=>{
-  document.getElementById("search").value=
-  e.results[0][0].transcript.replace(/\s/g,"").toUpperCase();
-  searchNow();
+ const recognition=new Speech();
+ recognition.lang="it-IT";
+ recognition.onresult=e=>{
+  const value=e.results[0][0].transcript;
+  $("search").value=value;
+  searchValue(value);
  };
+ recognition.onerror=()=>showMessage("Riconoscimento vocale non disponibile. Usa la ricerca scritta.");
+ recognition.start();
+};
 
- rec.onerror=()=>{
-  document.getElementById("voiceInfo").textContent=
-  "Riconoscimento vocale non disponibile.";
- };
+$("reset").onclick=async()=>{
+ if(!confirm("Eliminare tutte le ricerche e le evidenziazioni gialle? Le cartelle resteranno archiviate."))return;
+ highlighted=[];
+ lastPopup="";
+ $("search").value="";
+ await setSetting("highlighted",[]);
+ await render();
+ showMessage("Ricerche ed evidenziazioni azzerate. Archivio conservato.");
+};
 
- rec.onend=()=>{
-  document.getElementById("voiceInfo").textContent="";
- };
-
- rec.start();
+async function start(){
+ await openDB();
+ const saved=await getSetting("highlighted");
+ highlighted=saved?.value||[];
+ await render();
+ if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(e=>console.warn("Service worker:",e));
+ }
 }
-
-render();
+start().catch(e=>showMessage("Errore archivio locale: "+e.message));
 </script>
 </body>
 </html>
